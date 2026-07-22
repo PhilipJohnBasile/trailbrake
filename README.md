@@ -21,7 +21,8 @@ Version 0.2 establishes a small, testable engine contract:
 - MLX-format safetensors only;
 - native MLX model execution with no `mlx-lm` runtime dependency;
 - capacity planning before weights are loaded;
-- a persistent, capacity-bounded KV pool with exact repeated-prompt reuse;
+- a persistent, capacity-bounded, multi-slot KV pool with longest-common-prefix
+  reuse across conversation turns (boundary-safe; see docs/ARCHITECTURE.md);
 - bounded chunked prefill to control peak graph memory;
 - Qwen3 dense decoder support, including MLX affine quantized checkpoints;
 - asynchronous one-token decode lookahead and linear-time streaming detokenization;
@@ -151,11 +152,14 @@ single explicit absolute model directory is required.
 ## Competitive status
 
 trailbrake is deliberately narrower than oMLX and Rapid-MLX. Those projects currently
-have broader model coverage, batching, persistent disk caches, speculative
-paths, and more agent integrations. trailbrake's defensible target is the deterministic
-single-request Qwen3 dense path on M5 Max+: strict pre-load admission, exact
-reference tokens, predictable BF16 KV capacity, low-overhead decode, and
-per-session exact-prompt reuse.
+have broader model coverage, batching, persistent disk caches, and more agent
+integrations. (An earlier version of this list also credited them with "speculative
+paths" as something trailbrake lacks — trailbrake has since shipped opt-in
+external-drafter speculative decoding: `TB_DRAFT_MODEL`, `src/mlx_engine/speculative.py`,
+GPU receipt in `bench/spec_decode/results/`.) trailbrake's defensible target is the
+deterministic single-request Qwen3 dense path on M5 Max+: strict pre-load admission,
+exact reference tokens, predictable BF16 KV capacity, low-overhead decode, and
+multi-slot longest-common-prefix prompt reuse.
 
 No overall “faster local server” claim is made from a single model or a busy
 host. The dated evidence, competitor configurations, correctness gates, and

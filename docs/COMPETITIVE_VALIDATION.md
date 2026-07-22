@@ -218,7 +218,8 @@ request capacity rather than the full 32K cache.
 
 ## Correctness gates
 
-- 40 local tests pass, including MLX cache growth/reservation, exact-cache
+- 40 local tests pass *(count as of the v0.2.0 snapshot this report validates;
+  the current tree carries 309 test functions)*, including MLX cache growth/reservation, exact-cache
   expansion fallback, reset invariants, chunked causal prefill, sampling
   boundaries, real loopback JSON/SSE framing, idle keep-alive isolation, request
   body error handling, serialized generation under concurrent connections, usage
@@ -236,7 +237,11 @@ request capacity rather than the full 32K cache.
 - Partially shared prompts are deliberately recomputed. Reusing an arbitrary
   prefix changed prefill reduction shapes and was observed to flip greedy
   tokens through floating-point drift, so that optimization was removed rather
-  than weakening the deterministic contract.
+  than weakening the deterministic contract. *(Since superseded: the current
+  engine ships longest-common-prefix reuse again, restricted to the two
+  boundary positions proven drift-safe plus chunk-boundary rounding for
+  interior matches — the drift finding above is why those restrictions exist.
+  See docs/ARCHITECTURE.md.)*
 - The checkpoint's Qwen3 chat template matches the server-rendered system,
   user, assistant, and tool-role prompts in the exercised cases.
 
@@ -275,8 +280,10 @@ connections, but it does not compete with:
   reranking paths, dashboard, copy-on-write block cache, or restart-persistent
   SSD cache;
 - Rapid-MLX's continuous batching, broad OpenAI/Anthropic routes, multimodal and
-  audio paths, radix/hybrid caches, response cache, speculative decoding, or
-  broad model adapters.
+  audio paths, radix/hybrid caches, response cache, or broad model adapters.
+  *(This list originally included Rapid-MLX's speculative decoding; trailbrake
+  has since shipped its own opt-in external-drafter path — `TB_DRAFT_MODEL`,
+  receipt in `bench/spec_decode/results/`.)*
 
 Rapid-MLX's current README explicitly advertises [continuous batching, prompt
 cache, and its wider API
