@@ -94,10 +94,17 @@ trailbrake run \
 `run`, `bench`, and `serve` all accept `--kv-bits {none,8}` (default `none`)
 and `--kv-group-size {32,64,128}` (default `64`). `--kv-bits none` is the
 unchanged, lossless fp16 attention path. `--kv-bits 8` opts into the
-`int8_composition` KV-attention backend (see
-`the MLX-contribution feasibility notes`): lower KV read bandwidth,
-but it changes generated output (lossy) and is opt-in only -- it is never
-selected by default.
+`int8_composition` KV-attention backend: it changes generated output (lossy)
+and is opt-in only -- it is never selected by default.
+
+Measured on Qwen3-32B-4bit (M5 Max, 2026-07-22, pre-registered gate): quality
+is excellent -- greedy-argmax agreement vs fp16 of 98.0/99.7/99.9% at
+0.5K/4K/16K context, perplexity within 0.4% -- but decode is **slower** at
+every context measured (-7.4% / -3.1% / -2.7%), because KV is only ~19% of
+decode bytes on this model and the compose/dequant overhead exceeds the
+bandwidth saved. Use `--kv-bits 8` as a **memory-capacity tool** (about half
+the KV bytes: longer context or more cache slots in the same RAM, bought at a
+few percent decode) -- not as a speed flag.
 
 For the first on-device checkpoint, run:
 
