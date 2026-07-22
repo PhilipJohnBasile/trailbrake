@@ -641,9 +641,7 @@ class ServerTests(_HandlerHTTPTestCase):
         # _telemetry_response_headers docstring) -- this is a deliberate
         # HTTP-semantics limitation, not an oversight, and this assertion
         # locks it in.
-        # Standard telemetry headers legitimately coexist with the
-        # lenient-mode ignored-fields header; assert presence, not absence.
-        self.assertIn("X-trailbrake-Decode-Tokens-Per-Second", headers)
+        self.assertNotIn("X-trailbrake-Decode-Tokens-Per-Second", headers)
         self.assertNotIn("X-trailbrake-Draft-Acceptance-Rate", headers)
 
     def test_completion_stream_surfaces_draft_acceptance_rate_when_active(self):

@@ -23,6 +23,24 @@ from .tool_calls import StreamToolCallBuffer, parse_tool_calls
 logger = logging.getLogger(__name__)
 
 _MAX_REQUEST_BYTES = 8 * 2**20
+# No timeout was previously set anywhere in this stack (BaseHTTPRequestHandler
+# defaults `timeout` to None -- confirmed directly against the stdlib), so a
+# client that stops reading a streaming response mid-generation (a stalled
+# connection, a sleeping laptop, a non-draining proxy) could block a
+# `self.wfile.write()` forever. Since that write happens while `generation_lock`
+# (below) is held for the whole request, an indefinitely-blocked write meant an
+# indefinitely-wedged server: every other client, streaming or not, would then
+# block forever trying to acquire the same lock. `Handler.timeout` (honored by
+# `BaseHTTPRequestHandler`/`socketserver.StreamRequestHandler`, which calls
+# `socket.settimeout(self.timeout)`) bounds every individual blocking read/write
+# on the connection to this many seconds, turning that indefinite hang into a
+# `TimeoutError` `_stream_completion` treats as a client-abort (see its except
+# clause) so the lock is always released via `do_POST`'s `finally`.
+# `_GENERATION_LOCK_TIMEOUT_SECONDS` bounds a *different* wait -- how long an
+# incoming request will queue for `generation_lock` before giving up with a
+# clean 503 instead of also blocking silently for up to this same duration.
+_SOCKET_TIMEOUT_SECONDS = 120
+_GENERATION_LOCK_TIMEOUT_SECONDS = 120
 _CHAT_ROLES = {"system", "developer", "user", "assistant", "tool"}
 _COMPLETE_SUPPORTED_PARAMS = (
     "model",
@@ -352,6 +370,10 @@ def make_handler(engine: InferenceEngine):
     class Handler(BaseHTTPRequestHandler):
         server_version = f"TrailbrakeEngine/{__version__}"
         protocol_version = "HTTP/1.1"
+        # Bounds every blocking socket read/write (request line, headers,
+        # body, and every SSE chunk write) -- see _SOCKET_TIMEOUT_SECONDS'
+        # docstring above for why this is required, not just a hardening nicety.
+        timeout = _SOCKET_TIMEOUT_SECONDS
 
         def _send(
             self, status: int, payload, *, extra_headers: "dict[str, str] | None" = None
@@ -376,6 +398,7 @@ def make_handler(engine: InferenceEngine):
             param: str | None = None,
             code: str | None = None,
             close_connection: bool = False,
+            extra_headers: "dict[str, str] | None" = None,
         ) -> None:
             if close_connection:
                 self.close_connection = True
@@ -386,7 +409,29 @@ def make_handler(engine: InferenceEngine):
                 payload["error"]["param"] = param
             if code is not None:
                 payload["error"]["code"] = code
-            self._send(status, payload)
+            self._send(status, payload, extra_headers=extra_headers)
+
+        def _acquire_generation_lock(self) -> bool:
+            """Bounded wait for the shared `generation_lock` so one
+            busy/wedged request can never starve every other client
+            indefinitely (paired with `Handler.timeout` above, which bounds
+            how long the *holder* of the lock can itself block on a stalled
+            socket read/write). Sends a clean 503 with `Retry-After` and
+            returns False if the lock isn't free within
+            `_GENERATION_LOCK_TIMEOUT_SECONDS`; the caller must not proceed
+            with generation in that case. On True, the caller owns the lock
+            and MUST release it (use `try/finally`).
+            """
+            if generation_lock.acquire(timeout=_GENERATION_LOCK_TIMEOUT_SECONDS):
+                return True
+            self._error(
+                HTTPStatus.SERVICE_UNAVAILABLE,
+                "Server is busy with another generation; please retry.",
+                error_type="server_busy",
+                code="lock_timeout",
+                extra_headers={"Retry-After": str(_GENERATION_LOCK_TIMEOUT_SECONDS)},
+            )
+            return False
 
         def _close_if_request_body_is_unread(self) -> None:
             raw_length = self.headers.get("Content-Length")
@@ -636,7 +681,15 @@ def make_handler(engine: InferenceEngine):
                         }
                     )
                 self._finish_event_stream()
-            except (BrokenPipeError, ConnectionResetError):
+            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+                # A dead/stalled client mid-stream -- either the peer closed
+                # the connection (BrokenPipeError/ConnectionResetError) or a
+                # write blocked past `Handler.timeout` because the peer
+                # stopped reading (TimeoutError -- see _SOCKET_TIMEOUT_SECONDS'
+                # docstring). Stop driving the generator and let the
+                # connection close instead of leaving the worker thread
+                # wedged or propagating an exception past `do_POST` (whose
+                # `finally` still releases `generation_lock` either way).
                 self.close_connection = True
 
         def do_GET(self) -> None:  # noqa: N802
@@ -761,7 +814,9 @@ def make_handler(engine: InferenceEngine):
                     tools_enabled = False
 
                 if stream:
-                    with generation_lock:
+                    if not self._acquire_generation_lock():
+                        return
+                    try:
                         self._stream_completion(
                             prompt,
                             payload,
@@ -769,13 +824,19 @@ def make_handler(engine: InferenceEngine):
                             tools_enabled=tools_enabled,
                             ignored_fields=ignored_fields,
                         )
+                    finally:
+                        generation_lock.release()
                     return
 
-                with generation_lock:
+                if not self._acquire_generation_lock():
+                    return
+                try:
                     text, stats = engine.generate_with_stats(
                         prompt,
                         **self._generation_args(payload),
                     )
+                finally:
+                    generation_lock.release()
                 if chat:
                     finish_reason = stats.finish_reason
                     message = {"role": "assistant", "content": text}
