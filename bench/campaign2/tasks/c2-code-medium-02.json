@@ -1,0 +1,20 @@
+{
+  "id": "c2-code-medium-02",
+  "record_version": 1,
+  "category": "code",
+  "tier": "medium",
+  "mode": "debug",
+  "title": "Mutable default argument",
+  "prompt": "This function is supposed to return a brand-new basket containing just the one given item every time it is called -- separate calls must never affect each other's results:\n\n```python\ndef add_item(item, basket=[]):\n    basket.append(item)\n    return basket\n```\n\nFind and fix the bug (classic Python mutable-default-argument gotcha).\n\nRespond with a single ```python fenced code block defining exactly one top-level function named `add_item`. Do not include tests, explanations, or any prose outside the code block.",
+  "system_prompt": "",
+  "seed": null,
+  "scoring": {
+    "method": "unit_test",
+    "entry_point": "add_item",
+    "test_code": "def run_tests(candidate):\n    passed, failures = 0, []\n    r1 = None\n    try:\n        r1 = candidate(1)\n        if list(r1) == [1]:\n            passed += 1\n        else:\n            failures.append(f\"add_item(1) = {r1!r}, expected [1]\")\n    except Exception as error:  # noqa: BLE001\n        failures.append(f\"add_item(1) raised {type(error).__name__}: {error}\")\n    try:\n        r2 = candidate(2)\n        if list(r2) == [2]:\n            passed += 1\n        else:\n            failures.append(f\"add_item(2) = {r2!r}, expected [2] (independent of the first call)\")\n    except Exception as error:  # noqa: BLE001\n        failures.append(f\"add_item(2) raised {type(error).__name__}: {error}\")\n    try:\n        r3 = candidate(\"a\")\n        if list(r3) == [\"a\"]:\n            passed += 1\n        else:\n            failures.append(f\"add_item('a') = {r3!r}, expected ['a']\")\n    except Exception as error:  # noqa: BLE001\n        failures.append(f\"add_item('a') raised {type(error).__name__}: {error}\")\n    try:\n        r4 = candidate(9)\n        if list(r4) == [9]:\n            passed += 1\n        else:\n            failures.append(f\"add_item(9) = {r4!r}, expected [9] (a 4th independent call)\")\n    except Exception as error:  # noqa: BLE001\n        failures.append(f\"add_item(9) raised {type(error).__name__}: {error}\")\n    return {\"passed\": passed, \"failures\": failures}\n",
+    "timeout_s": 5,
+    "total_cases": 4
+  },
+  "notes": "Fix is `def add_item(item, basket=None): basket = [] if basket is None else basket; ...`. The buggy original returns cumulative baskets across calls ([1], then [1,2], ...) and fails calls 2-4; verified by direct execution of both the buggy and fixed versions.",
+  "source": "authored-original"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "c2-math-easy-03",
+  "record_version": 1,
+  "category": "math",
+  "tier": "easy",
+  "mode": "solve",
+  "title": "Circle circumference",
+  "prompt": "A circle has radius 7. Using pi = 3.14159, what is its circumference? Round your answer to two decimal places.\n\nShow your work if you like, but the LAST line of your response must be exactly in this form (no extra words, units, or punctuation on that line): FINAL ANSWER: <number>",
+  "system_prompt": "",
+  "seed": null,
+  "scoring": {
+    "method": "numeric_tolerance",
+    "answer_regex": "FINAL ANSWER:\\s*(-?\\d+(?:\\.\\d+)?)",
+    "expected": 43.98,
+    "abs_tolerance": 0.05
+  },
+  "notes": "2 * 3.14159 * 7 = 43.98226, rounds to 43.98. Verified by direct computation; tolerance +/-0.05 absorbs harmless rounding-path variance (e.g. rounding at an intermediate step).",
+  "source": "authored-original"
+}

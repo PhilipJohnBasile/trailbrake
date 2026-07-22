@@ -1,0 +1,26 @@
+{
+  "scope_note": "This self-test validates ONLY the decision-algorithm (select_exit_layer's backward search) and aggregation arithmetic (aggregate_thresholds, estimate_overhead) against mock per-layer logit/entropy streams. It proves the harness's PLUMBING is trustworthy. It proves NOTHING about whether Confident Decoding helps quality or costs/saves latency on trailbrake's real model -- that requires the real, GPU-gated path (run this module without --self-test once the GPU is free).",
+  "sections": [
+    {
+      "section": "select_exit_layer (backward-search decision algorithm)",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "section": "entropy_and_logp_from_logits + logit_lens (vs a real tiny qwen3.Model)",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "section": "estimate_overhead (offline FLOPs/bandwidth cost proxy)",
+      "status": "PASS",
+      "failures": []
+    },
+    {
+      "section": "aggregate_thresholds (threshold-sweep statistics)",
+      "status": "PASS",
+      "failures": []
+    }
+  ],
+  "passed": true
+}

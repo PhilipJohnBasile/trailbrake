@@ -1,0 +1,19 @@
+{
+  "id": "c2-math-hard-02",
+  "record_version": 1,
+  "category": "math",
+  "tier": "hard",
+  "mode": "solve",
+  "title": "Restricted permutations mod 1000 (AIME-style)",
+  "prompt": "Let N be the number of distinct ways to arrange the letters of the word MISSISSIPPI such that no two I's are adjacent. Find N mod 1000.\n\nShow your work if you like, but the LAST line of your response must be exactly in this form (no extra words, units, or punctuation on that line): FINAL ANSWER: <number>",
+  "system_prompt": "",
+  "seed": null,
+  "scoring": {
+    "method": "exact_match",
+    "answer_regex": "FINAL ANSWER:\\s*(-?\\d+)",
+    "expected": "350",
+    "normalize": "int"
+  },
+  "notes": "Formula: arrange the other 7 letters (M,S,S,S,S,P,P) in 7!/(4!2!1!) = 105 ways, creating 8 gaps; choose 4 gaps for the I's in C(8,4) = 70 ways; N = 105*70 = 7350, N mod 1000 = 350. Independently cross-checked by brute-force enumeration of all 34,650 distinct letter arrangements of MISSISSIPPI, counting those with no 'II' substring: also 7350. Both methods agree (verified by direct execution).",
+  "source": "authored-original-AIME-style"
+}

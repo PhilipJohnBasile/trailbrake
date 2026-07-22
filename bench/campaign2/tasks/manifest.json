@@ -1,0 +1,70 @@
+{
+  "record_version": 1,
+  "campaign": "campaign-2-capability-frontier",
+  "generator": "bench/campaign2/tasks/generate_fixtures.py",
+  "total_tasks": 24,
+  "tier_totals": {
+    "easy": 8,
+    "medium": 8,
+    "hard": 8
+  },
+  "category_totals": {
+    "code": 8,
+    "math": 8,
+    "analysis": 8
+  },
+  "tier_by_category_grid": {
+    "easy": {
+      "code": 3,
+      "math": 3,
+      "analysis": 2
+    },
+    "medium": {
+      "code": 3,
+      "math": 2,
+      "analysis": 3
+    },
+    "hard": {
+      "code": 2,
+      "math": 3,
+      "analysis": 3
+    }
+  },
+  "verifier_method_totals": {
+    "unit_test": 8,
+    "exact_match": 11,
+    "numeric_tolerance": 2,
+    "checklist_script": 3
+  },
+  "task_ids_in_order": [
+    "c2-code-easy-01",
+    "c2-code-easy-02",
+    "c2-code-easy-03",
+    "c2-code-medium-01",
+    "c2-code-medium-02",
+    "c2-code-medium-03",
+    "c2-code-hard-01",
+    "c2-code-hard-02",
+    "c2-math-easy-01",
+    "c2-math-easy-02",
+    "c2-math-easy-03",
+    "c2-math-medium-01",
+    "c2-math-medium-02",
+    "c2-math-hard-01",
+    "c2-math-hard-02",
+    "c2-math-hard-03",
+    "c2-analysis-easy-01",
+    "c2-analysis-easy-02",
+    "c2-analysis-medium-01",
+    "c2-analysis-medium-02",
+    "c2-analysis-medium-03",
+    "c2-analysis-hard-01",
+    "c2-analysis-hard-02",
+    "c2-analysis-hard-03"
+  ],
+  "notes": [
+    "Tasks are AUTHORED originals (see each task's 'source' field), not transcriptions of real published benchmark items -- a deliberate departure from the registration's 'public benchmark items with published answers' language; see the registration amendment 'Harness implementation notes (2026-07-19, pre-data)' for why.",
+    "Every task has exactly one automated verifier method: unit_test, exact_match, numeric_tolerance, or checklist_script. No task is scored by a human or an LLM judge.",
+    "Analysis-tier documents are synthetic, seeded, and reused across sibling tasks within the same tier (one document per tier, multiple questions against it) -- see each analysis task's 'document_id' field."
+  ]
+}

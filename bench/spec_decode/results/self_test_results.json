@@ -1,0 +1,94 @@
+{
+  "decode_tokens_per_second_checks": {
+    "10 tokens over 2.0s decode -> 4.5 tok/s (9 measured tokens / 2.0s)": true,
+    "1 token (no measurable decode interval) -> 0.0 tok/s": true,
+    "0 decode_seconds -> 0.0 tok/s (guarded, no ZeroDivisionError)": true,
+    "256 tokens over 10.0s -> 25.5 tok/s (255 measured / 10.0s)": true
+  },
+  "summarize_speed_runs_checks": {
+    "runs == 5": true,
+    "median matches statistics.median": true,
+    "mean matches statistics.mean": true,
+    "min == 16.0": true,
+    "max == 24.0": true,
+    "CoV matches pstdev/mean": true
+  },
+  "compute_acceptance_stats_scenarios": {
+    "A_all_accepted": {
+      "stats": {
+        "rounds": 3,
+        "proposed_draft_tokens": 7,
+        "accepted_draft_tokens": 7,
+        "acceptance_rate": 1.0,
+        "total_tokens_emitted": 9,
+        "mean_accepted_per_round": 2.3333333333333335
+      },
+      "checks": {
+        "scenario A rounds == 3": true,
+        "scenario A proposed == 7": true,
+        "scenario A accepted == 7": true,
+        "scenario A acceptance_rate == 1.0": true,
+        "scenario A total_tokens_emitted == 9": true
+      }
+    },
+    "B_mixed": {
+      "stats": {
+        "rounds": 4,
+        "proposed_draft_tokens": 11,
+        "accepted_draft_tokens": 6,
+        "acceptance_rate": 0.5454545454545454,
+        "total_tokens_emitted": 10,
+        "mean_accepted_per_round": 1.5
+      },
+      "checks": {
+        "scenario B rounds == 4": true,
+        "scenario B proposed == 11 (3+3+3+2)": true,
+        "scenario B accepted == 6 (2+0+3+1)": true,
+        "scenario B acceptance_rate == 6/11": true,
+        "scenario B total_tokens_emitted == 10": true,
+        "scenario B mean_accepted_per_round == 1.5": true
+      }
+    },
+    "C_all_rejected": {
+      "stats": {
+        "rounds": 6,
+        "proposed_draft_tokens": 11,
+        "accepted_draft_tokens": 0,
+        "acceptance_rate": 0.0,
+        "total_tokens_emitted": 6,
+        "mean_accepted_per_round": 0.0
+      },
+      "checks": {
+        "scenario C rounds == 6": true,
+        "scenario C proposed == 11 (2*5 + 1)": true,
+        "scenario C accepted == 0": true,
+        "scenario C acceptance_rate == 0.0": true,
+        "scenario C total_tokens_emitted == 6": true
+      }
+    },
+    "D_malformed_stream_raises": {
+      "malformed from_draft stream raises ValueError rather than miscounting": true
+    }
+  },
+  "lossless_checks": {
+    "identical sequences -> identical=True": true,
+    "diverging at index 2 -> first_divergence_index == 2": true,
+    "diverging tokens reported correctly (3 vs 9)": true,
+    "shorter-but-matching-prefix -> divergence at the shorter length (3)": true
+  },
+  "evaluate_losslessness_checks": {
+    "all-identical baseline+speculative runs -> all_identical=True": true,
+    "one diverging speculative run -> all_identical=False": true
+  },
+  "aggregate_variant_results_checks": {
+    "baseline aggregate has no 'acceptance' key (num_draft_tokens=None)": true,
+    "baseline speed.runs == 2": true,
+    "speculative aggregate has 'acceptance'": true,
+    "speculative acceptance.per_run has 2 entries": true,
+    "speculative overall_accepted_draft_tokens == 7 + 6 == 13": true
+  },
+  "parse_worker_output_checks": {
+    "valid ok:true JSON parses through": true,
+    "a stray non-JSON line before the real payload is ignored (last line wins)": true
+  }
+}

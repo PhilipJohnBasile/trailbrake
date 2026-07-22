@@ -1,0 +1,20 @@
+{
+  "id": "c2-code-medium-01",
+  "record_version": 1,
+  "category": "code",
+  "tier": "medium",
+  "mode": "write",
+  "title": "First unique character",
+  "prompt": "Write a function `first_unique_char(s: str) -> int` that returns the index of the first character in `s` that does not repeat anywhere else in `s`. Return -1 if every character repeats.\n\nRespond with a single ```python fenced code block defining exactly one top-level function named `first_unique_char`. Do not include tests, explanations, or any prose outside the code block.",
+  "system_prompt": "",
+  "seed": null,
+  "scoring": {
+    "method": "unit_test",
+    "entry_point": "first_unique_char",
+    "test_code": "def run_tests(candidate):\n    cases = [\n        (\"leetcode\", 0),\n        (\"loveleetcode\", 2),\n        (\"aabb\", -1),\n        (\"\", -1),\n        (\"z\", 0),\n        (\"aabbcddc\", -1),\n        (\"abcabcx\", 6),\n    ]\n    passed, failures = 0, []\n    for s, expected in cases:\n        try:\n            got = candidate(s)\n        except Exception as error:  # noqa: BLE001\n            failures.append(f\"first_unique_char({s!r}) raised {type(error).__name__}: {error}\")\n            continue\n        if got == expected:\n            passed += 1\n        else:\n            failures.append(f\"first_unique_char({s!r}) = {got!r}, expected {expected!r}\")\n    return {\"passed\": passed, \"failures\": failures}\n",
+    "timeout_s": 5,
+    "total_cases": 7
+  },
+  "notes": "Reference: collections.Counter over s, then scan for first char with count 1. Verified by direct execution.",
+  "source": "authored-original"
+}

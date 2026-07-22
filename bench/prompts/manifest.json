@@ -1,0 +1,31 @@
+{
+  "tokenizer_source": "~/.cache/huggingface/hub/models--mlx-community--Qwen3-0.6B-4bit/snapshots/73e3e38d981303bc594367cd910ea6eb48349da8/tokenizer.json",
+  "tokenizer_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+  "seed_paragraph_sha256": "f51084cac16609d1de4e47cda81544411f39a2ca67e65bdb6b58e32fc60166d2",
+  "fixtures": {
+    "0.5K": {
+      "file": "ctx_000512.json",
+      "target_tokens": 512,
+      "token_ids_sha256": "49180842154b49bfe77b268333f80f4d16e0058c4a2857e953a82c49550b5cba",
+      "decoded_text_sha256": "ced81fa4b77ea535e447be95b76963825fdf299dfc0925e9ad93c8d286b51ddf"
+    },
+    "4K": {
+      "file": "ctx_004096.json",
+      "target_tokens": 4096,
+      "token_ids_sha256": "0620fc12c12aaef6cd7e7d9618eb7b8748dcfae6a3ea28f1d9a69ecddaa5d039",
+      "decoded_text_sha256": "1bebe4d70f41b8e82eebf4a220d457164c3813225afbcfe93b2ba6e106d9978f"
+    },
+    "16K": {
+      "file": "ctx_016384.json",
+      "target_tokens": 16384,
+      "token_ids_sha256": "96a7c410919082e45944b98c99758864b23027b3b04fb505ec039a552025cf5e",
+      "decoded_text_sha256": "1680cb9a74b96d3ceae08553140e47a780bf930ee4b2d24abd374c7e7d6c1191"
+    },
+    "64K": {
+      "file": "ctx_065536.json",
+      "target_tokens": 65536,
+      "token_ids_sha256": "cf9bbabffc7a2ab70a6c36208c477e9102f477363e269bb99eac605e9f352961",
+      "decoded_text_sha256": "93315b79a006c7d562c2362d39349a1f584f2009b94bbaf13c1f30a0adce8705"
+    }
+  }
+}

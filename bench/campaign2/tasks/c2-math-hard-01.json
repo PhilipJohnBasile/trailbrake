@@ -1,0 +1,19 @@
+{
+  "id": "c2-math-hard-01",
+  "record_version": 1,
+  "category": "math",
+  "tier": "hard",
+  "mode": "solve",
+  "title": "Difference of squares (AIME-style)",
+  "prompt": "Find the number of ordered pairs of positive integers (x, y), each at most 100, such that x^2 - y^2 = 175.\n\nShow your work if you like, but the LAST line of your response must be exactly in this form (no extra words, units, or punctuation on that line): FINAL ANSWER: <number>",
+  "system_prompt": "",
+  "seed": null,
+  "scoring": {
+    "method": "exact_match",
+    "answer_regex": "FINAL ANSWER:\\s*(-?\\d+)",
+    "expected": "3",
+    "normalize": "int"
+  },
+  "notes": "Brute force over x,y in 1..100: exactly 3 pairs -- (16,9), (20,15), (88,87). Verified by direct exhaustive computation (10,000 pairs checked).",
+  "source": "authored-original-AIME-style"
+}

@@ -1,0 +1,153 @@
+{
+  "self_test": true,
+  "n_per_arm_requested": 7,
+  "n_per_arm_actual": 8,
+  "schedule_seed": 12345,
+  "abba_order": [
+    "resume",
+    "cold",
+    "cold",
+    "resume",
+    "cold",
+    "resume",
+    "resume",
+    "cold",
+    "resume",
+    "cold",
+    "cold",
+    "resume",
+    "resume",
+    "cold",
+    "cold",
+    "resume"
+  ],
+  "ttft_inclusion_definition": "TTFT = wall-clock seconds from immediately-before-HTTP-request-send (bench.util.post_stream_completion's `sent_at`) to the client's receipt of the first SSE chunk carrying non-empty generated text (`first_token_at`); bench.util.StreamResult.ttft_seconds = first_token_at - sent_at. This is this repo's one established TTFT boundary, not a new one invented for this harness -- see bench/util.py's post_stream_completion docstring and bench/run_campaign1.py's own manifest note and per-record 'timing.ttft_boundary': 'request_send_to_first_streamed_content_token'. IDENTICAL measurement code path for both arms: there is no per-arm special-casing anywhere in this definition or in run_real_trial's implementation of it.\nINCLUDED inside every trial's timed interval, for both arms alike: HTTP request transmission; server-side request parsing/tokenization; the prompt-cache lookup itself (InferenceEngine._prefill's exact_hit check); whatever that lookup's outcome requires -- on a cache MISS (cold arm) the full chunked prefill compute over the prompt, on a cache HIT (resume arm) reuse of the previously-cached final-token logits plus an O(1) per-layer cache-offset fast-forward; the first decode/sampling step; and transmission of the first token back to the client. This is deliberate, not an oversight: the KV-cache lookup-and-(reuse-or-recompute) IS the mechanism 'KV-cache RESUME' claims a speedup from, so it belongs inside the timed window rather than being excluded from it.\nEXCLUDED from every trial in both arms, identically: process spawn and one-time model-weight loading (bench.util.wait_for_http_ready's server_start_s), and the one-time KV-cache buffer allocation done once at engine construction (InferenceEngine.__init__'s model.make_cache call). This harness starts exactly ONE trailbrake server process before any timed trial and never restarts it mid-ABBA-sequence, so these one-time costs are paid once, outside every trial, for both arms alike -- they are recorded separately (see the real run's 'server.server_start_s') rather than folded into any trial's TTFT.\nAnswering the four questions this string exists to answer, directly: process start? EXCLUDED (paid once, before the ABBA loop starts). model load? EXCLUDED (same reason). KV load? the one-time cache BUFFER allocation is excluded (same reason); the per-request cache LOOKUP-and-reuse-or-recompute is INCLUDED (see above -- that decision is exactly the effect under test). first-token compute? INCLUDED -- it is, definitionally, the end of the timed interval.\nDeliberate departure from bench/run_campaign1.py's own cold-block convention (a fresh server process per cold rep, so 'cold' there also bundles a from-scratch process/model load into a SEPARATE, not-TTFT, server_start_s bucket): holding the process and the loaded model constant across BOTH arms here removes 'fresh vs warm process' as a possible confound entirely, isolating exactly the KV-cache hit-vs-miss effect that 'KV-cache RESUME' is a claim about.",
+  "trials": [
+    {
+      "index": 0,
+      "block_index": 0,
+      "arm": "resume",
+      "ttft_seconds": 0.013209733301819735
+    },
+    {
+      "index": 1,
+      "block_index": 0,
+      "arm": "cold",
+      "ttft_seconds": 0.8725659215013525
+    },
+    {
+      "index": 2,
+      "block_index": 0,
+      "arm": "cold",
+      "ttft_seconds": 0.778319343112109
+    },
+    {
+      "index": 3,
+      "block_index": 0,
+      "arm": "resume",
+      "ttft_seconds": 0.021049893302349708
+    },
+    {
+      "index": 4,
+      "block_index": 1,
+      "arm": "cold",
+      "ttft_seconds": 0.8486948043955179
+    },
+    {
+      "index": 5,
+      "block_index": 1,
+      "arm": "resume",
+      "ttft_seconds": 0.015786179485525034
+    },
+    {
+      "index": 6,
+      "block_index": 1,
+      "arm": "resume",
+      "ttft_seconds": 0.020721399573508808
+    },
+    {
+      "index": 7,
+      "block_index": 1,
+      "arm": "cold",
+      "ttft_seconds": 0.848503421860496
+    },
+    {
+      "index": 8,
+      "block_index": 2,
+      "arm": "resume",
+      "ttft_seconds": 0.01510971280350849
+    },
+    {
+      "index": 9,
+      "block_index": 2,
+      "arm": "cold",
+      "ttft_seconds": 0.8201212816521884
+    },
+    {
+      "index": 10,
+      "block_index": 2,
+      "arm": "cold",
+      "ttft_seconds": 0.8859865334065334
+    },
+    {
+      "index": 11,
+      "block_index": 2,
+      "arm": "resume",
+      "ttft_seconds": 0.01639934330394732
+    },
+    {
+      "index": 12,
+      "block_index": 3,
+      "arm": "resume",
+      "ttft_seconds": 0.015989360770153983
+    },
+    {
+      "index": 13,
+      "block_index": 3,
+      "arm": "cold",
+      "ttft_seconds": 0.8769240117789084
+    },
+    {
+      "index": 14,
+      "block_index": 3,
+      "arm": "cold",
+      "ttft_seconds": 0.8637923131396334
+    },
+    {
+      "index": 15,
+      "block_index": 3,
+      "arm": "resume",
+      "ttft_seconds": 0.020179852674166537
+    }
+  ],
+  "cold_ttft_seconds": {
+    "n": 8,
+    "median": 0.8562435587675756,
+    "ci_low": 0.8201212816521884,
+    "ci_high": 0.8769240117789084,
+    "ci_level": 0.95,
+    "resamples": 2000,
+    "seed": 12345
+  },
+  "resume_ttft_seconds": {
+    "n": 8,
+    "median": 0.01619435203705065,
+    "ci_low": 0.01510971280350849,
+    "ci_high": 0.020721399573508808,
+    "ci_level": 0.95,
+    "resamples": 2000,
+    "seed": 12345
+  },
+  "speedup_cold_over_resume": {
+    "n_cold": 8,
+    "n_resume": 8,
+    "point_estimate": 52.87297428193469,
+    "ci_low": 41.32170492297426,
+    "ci_high": 56.484267444903615,
+    "ci_level": 0.95,
+    "resamples": 2000,
+    "seed": 12345
+  },
+  "passed": true,
+  "failures": []
+}

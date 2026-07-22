@@ -1,0 +1,20 @@
+{
+  "id": "c2-code-easy-03",
+  "record_version": 1,
+  "category": "code",
+  "tier": "easy",
+  "mode": "debug",
+  "title": "Off-by-one in sum_to_n",
+  "prompt": "This function is supposed to return the sum of every integer from 0 to n INCLUSIVE, but it has a bug:\n\n```python\ndef sum_to_n(n):\n    total = 0\n    for i in range(n):\n        total += i\n    return total\n```\n\nFind and fix the bug.\n\nRespond with a single ```python fenced code block defining exactly one top-level function named `sum_to_n`. Do not include tests, explanations, or any prose outside the code block.",
+  "system_prompt": "",
+  "seed": null,
+  "scoring": {
+    "method": "unit_test",
+    "entry_point": "sum_to_n",
+    "test_code": "def run_tests(candidate):\n    cases = [(0, 0), (1, 1), (2, 3), (10, 55), (100, 5050)]\n    passed, failures = 0, []\n    for n, expected in cases:\n        try:\n            got = candidate(n)\n        except Exception as error:  # noqa: BLE001\n            failures.append(f\"sum_to_n({n}) raised {type(error).__name__}: {error}\")\n            continue\n        if got == expected:\n            passed += 1\n        else:\n            failures.append(f\"sum_to_n({n}) = {got!r}, expected {expected!r}\")\n    return {\"passed\": passed, \"failures\": failures}\n",
+    "timeout_s": 5,
+    "total_cases": 5
+  },
+  "notes": "Bug is range(n) instead of range(n + 1); fixed reference passes all 5 cases, the buggy original as-given fails all but n=0. Verified by direct execution of both.",
+  "source": "authored-original"
+}

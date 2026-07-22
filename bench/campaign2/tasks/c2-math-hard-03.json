@@ -1,0 +1,19 @@
+{
+  "id": "c2-math-hard-03",
+  "record_version": 1,
+  "category": "math",
+  "tier": "hard",
+  "mode": "solve",
+  "title": "Filtered sum over a range (AIME-style)",
+  "prompt": "Find the sum of all three-digit positive integers that are divisible by 7 but NOT divisible by 3.\n\nShow your work if you like, but the LAST line of your response must be exactly in this form (no extra words, units, or punctuation on that line): FINAL ANSWER: <number>",
+  "system_prompt": "",
+  "seed": null,
+  "scoring": {
+    "method": "exact_match",
+    "answer_regex": "FINAL ANSWER:\\s*(-?\\d+)",
+    "expected": "46858",
+    "normalize": "int"
+  },
+  "notes": "sum(n for n in range(100,1000) if n%7==0 and n%3!=0) == 46858. Verified by direct computation.",
+  "source": "authored-original-AIME-style"
+}

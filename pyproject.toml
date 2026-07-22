@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "trailbrake"
+version = "0.2.6"
+description = "Pure-MLX inference at the edge of Apple Silicon performance."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Philip John Basile" }]
+dependencies = [
+  "jinja2>=3.1,<4",
+  "mlx>=0.32.0,<0.33",
+  "tokenizers>=0.21,<1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.11"]
+# Opt-in only -- required at import time solely by src/mlx_engine/speculative.py,
+# and only once TB_DRAFT_MODEL is actually set (see that module's docstring).
+# The core `dependencies` list above deliberately does NOT include mlx-lm:
+# trailbrake's whole point is "no mlx-lm runtime dependency" for the
+# default serving path (see bench/spec_decode/_mlx_lm_worker.py's docstring).
+# `pip install trailbrake[spec-decode]` to enable the drafter.
+spec-decode = ["mlx-lm>=0.31,<1"]
+
+[project.scripts]
+trailbrake = "mlx_engine.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mlx_engine"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

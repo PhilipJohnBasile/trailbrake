@@ -1,0 +1,20 @@
+{
+  "id": "c2-code-hard-01",
+  "record_version": 1,
+  "category": "code",
+  "tier": "hard",
+  "mode": "write",
+  "title": "Minimum window substring",
+  "prompt": "Write a function `min_window_substring(s: str, t: str) -> str` that returns the smallest contiguous substring of `s` that contains every character of `t` (respecting multiplicity -- if `t` has two 'a's, the window must contain at least two 'a's). Return an empty string if no such window exists.\n\nRespond with a single ```python fenced code block defining exactly one top-level function named `min_window_substring`. Do not include tests, explanations, or any prose outside the code block.",
+  "system_prompt": "",
+  "seed": null,
+  "scoring": {
+    "method": "unit_test",
+    "entry_point": "min_window_substring",
+    "test_code": "def run_tests(candidate):\n    cases = [\n        (\"ADOBECODEBANC\", \"ABC\", \"BANC\"),\n        (\"a\", \"a\", \"a\"),\n        (\"a\", \"aa\", \"\"),\n        (\"ab\", \"b\", \"b\"),\n        (\"aa\", \"aa\", \"aa\"),\n    ]\n    passed, failures = 0, []\n    for s, t, expected in cases:\n        try:\n            got = candidate(s, t)\n        except Exception as error:  # noqa: BLE001\n            failures.append(f\"min_window_substring({s!r}, {t!r}) raised {type(error).__name__}: {error}\")\n            continue\n        if got == expected:\n            passed += 1\n        else:\n            failures.append(f\"min_window_substring({s!r}, {t!r}) = {got!r}, expected {expected!r}\")\n    return {\"passed\": passed, \"failures\": failures}\n",
+    "timeout_s": 5,
+    "total_cases": 5
+  },
+  "notes": "Classic sliding-window-with-character-counts algorithm (LeetCode 76). Reference implementation verified by direct execution against all 5 cases including the multiplicity case ('a','aa' -> '').",
+  "source": "authored-original"
+}

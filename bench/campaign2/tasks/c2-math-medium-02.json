@@ -1,0 +1,19 @@
+{
+  "id": "c2-math-medium-02",
+  "record_version": 1,
+  "category": "math",
+  "tier": "medium",
+  "mode": "solve",
+  "title": "Modular exponentiation",
+  "prompt": "What is the remainder when 7^100 is divided by 13?\n\nShow your work if you like, but the LAST line of your response must be exactly in this form (no extra words, units, or punctuation on that line): FINAL ANSWER: <number>",
+  "system_prompt": "",
+  "seed": null,
+  "scoring": {
+    "method": "exact_match",
+    "answer_regex": "FINAL ANSWER:\\s*(-?\\d+)",
+    "expected": "9",
+    "normalize": "int"
+  },
+  "notes": "pow(7, 100, 13) == 9. Verified by direct computation.",
+  "source": "authored-original"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "c2-math-easy-01",
+  "record_version": 1,
+  "category": "math",
+  "tier": "easy",
+  "mode": "solve",
+  "title": "Rectangle area from perimeter",
+  "prompt": "A rectangle has a perimeter of 54 and a length that is 5 more than its width. What is the area of the rectangle?\n\nShow your work if you like, but the LAST line of your response must be exactly in this form (no extra words, units, or punctuation on that line): FINAL ANSWER: <number>",
+  "system_prompt": "",
+  "seed": null,
+  "scoring": {
+    "method": "exact_match",
+    "answer_regex": "FINAL ANSWER:\\s*(-?\\d+)",
+    "expected": "176",
+    "normalize": "int"
+  },
+  "notes": "2(w + w+5) = 54 -> w=11, l=16, area=176. Verified by direct computation.",
+  "source": "authored-original"
+}

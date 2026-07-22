@@ -1,0 +1,20 @@
+{
+  "id": "c2-code-medium-03",
+  "record_version": 1,
+  "category": "code",
+  "tier": "medium",
+  "mode": "write",
+  "title": "Merge overlapping intervals",
+  "prompt": "Write a function `merge_intervals(intervals: list[list[int]]) -> list[list[int]]` that merges all overlapping (including touching, e.g. [1,4] and [4,5]) intervals and returns the merged intervals sorted by start.\n\nRespond with a single ```python fenced code block defining exactly one top-level function named `merge_intervals`. Do not include tests, explanations, or any prose outside the code block.",
+  "system_prompt": "",
+  "seed": null,
+  "scoring": {
+    "method": "unit_test",
+    "entry_point": "merge_intervals",
+    "test_code": "def run_tests(candidate):\n    cases = [\n        ([[1, 3], [2, 6], [8, 10], [15, 18]], [[1, 6], [8, 10], [15, 18]]),\n        ([[1, 4], [4, 5]], [[1, 5]]),\n        ([], []),\n        ([[1, 4]], [[1, 4]]),\n        ([[5, 6], [1, 2], [3, 4]], [[1, 2], [3, 4], [5, 6]]),\n    ]\n    passed, failures = 0, []\n    for intervals, expected in cases:\n        try:\n            got = [list(pair) for pair in candidate([list(p) for p in intervals])]\n        except Exception as error:  # noqa: BLE001\n            failures.append(f\"merge_intervals({intervals!r}) raised {type(error).__name__}: {error}\")\n            continue\n        if got == expected:\n            passed += 1\n        else:\n            failures.append(f\"merge_intervals({intervals!r}) = {got!r}, expected {expected!r}\")\n    return {\"passed\": passed, \"failures\": failures}\n",
+    "timeout_s": 5,
+    "total_cases": 5
+  },
+  "notes": "Reference: sort by start, then fold overlapping/touching intervals. Verified by direct execution.",
+  "source": "authored-original"
+}
