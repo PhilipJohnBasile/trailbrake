@@ -2,6 +2,8 @@
 
 **Pure-MLX inference at the edge of Apple Silicon performance.**
 
+> **Family:** the fast tier of a local-inference stack — [iliria](https://github.com/PhilipJohnBasile/iliria) (deep) · [racecontrol](https://github.com/PhilipJohnBasile/racecontrol) (router) · [iliria-fm](https://github.com/PhilipJohnBasile/iliria-fm) (Apple Foundation Models integration).
+
 This is a new inference engine built for one hardware floor: **Apple M5 Max and
 newer Max/Ultra-class Apple Silicon**. It intentionally does not support Intel
 Macs, base chips, Pro-tier chips, CUDA, GGUF, llama.cpp, PyTorch, or CPU
