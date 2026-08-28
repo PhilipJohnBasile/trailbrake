@@ -3,6 +3,7 @@ from __future__ import annotations
 import unittest
 from types import SimpleNamespace
 
+from mlx_engine.cli import _memory_summary
 from mlx_engine.telemetry import (
     MemoryTelemetry,
     MlxMemoryStats,
@@ -11,6 +12,28 @@ from mlx_engine.telemetry import (
     _mlx_memory_stats,
     _process_memory_stats,
 )
+
+
+class CliMemorySummaryTests(unittest.TestCase):
+    def test_reports_current_and_lifetime_process_footprint_separately(self):
+        summary = _memory_summary(
+            [
+                {
+                    "mlx_active_plus_cache_bytes": 400,
+                    "process_phys_footprint_bytes": 500,
+                    "process_lifetime_max_phys_footprint_bytes": 900,
+                },
+                {
+                    "mlx_active_plus_cache_bytes": 600,
+                    "process_phys_footprint_bytes": 450,
+                    "process_lifetime_max_phys_footprint_bytes": 900,
+                },
+            ]
+        )
+
+        self.assertEqual(summary["max_mlx_active_plus_cache_bytes"], 600)
+        self.assertEqual(summary["max_process_phys_footprint_bytes"], 500)
+        self.assertEqual(summary["max_process_lifetime_max_phys_footprint_bytes"], 900)
 
 
 class KvPoolStatsTests(unittest.TestCase):
@@ -57,6 +80,12 @@ class DefaultReaderTests(unittest.TestCase):
         for value in (stats.active_bytes, stats.peak_bytes, stats.cache_bytes):
             self.assertIsInstance(value, int)
             self.assertGreaterEqual(value, 0)
+        self.assertIsInstance(stats.active_plus_cache_bytes, int)
+        self.assertGreaterEqual(stats.active_plus_cache_bytes, 0)
+        self.assertEqual(
+            stats.active_plus_cache_bytes,
+            stats.active_bytes + stats.cache_bytes,
+        )
         self.assertIn("get_active_memory", stats.source)
         self.assertIn("get_peak_memory", stats.source)
         self.assertIn("get_cache_memory", stats.source)
@@ -65,7 +94,14 @@ class DefaultReaderTests(unittest.TestCase):
         stats = _process_memory_stats()
         self.assertIsInstance(stats.peak_rss_bytes, int)
         self.assertGreater(stats.peak_rss_bytes, 0)
-        self.assertEqual(stats.source, "resource.getrusage(RUSAGE_SELF).ru_maxrss")
+        self.assertIn("resource.getrusage(RUSAGE_SELF).ru_maxrss", stats.source)
+        self.assertIsInstance(stats.phys_footprint_bytes, int)
+        self.assertGreater(stats.phys_footprint_bytes, 0)
+        self.assertIsInstance(stats.lifetime_max_phys_footprint_bytes, int)
+        self.assertGreaterEqual(
+            stats.lifetime_max_phys_footprint_bytes,
+            stats.phys_footprint_bytes,
+        )
 
 
 class MemoryTelemetrySnapshotTests(unittest.TestCase):
@@ -95,7 +131,7 @@ class MemoryTelemetrySnapshotTests(unittest.TestCase):
 
         observed_high_water = [telemetry.snapshot().high_water_bytes for _ in range(4)]
 
-        self.assertEqual(observed_high_water, [150, 150, 500, 500])
+        self.assertEqual(observed_high_water, [150, 150, 505, 505])
 
     def test_high_water_also_tracks_process_peak_rss(self):
         rss_readings = [1_000, 5_000, 2_000]
@@ -110,6 +146,35 @@ class MemoryTelemetrySnapshotTests(unittest.TestCase):
         observed_high_water = [telemetry.snapshot().high_water_bytes for _ in range(3)]
 
         self.assertEqual(observed_high_water, [1_000, 5_000, 5_000])
+
+    def test_high_water_includes_mlx_active_plus_cache(self):
+        telemetry = MemoryTelemetry(
+            mlx_reader=lambda: MlxMemoryStats(
+                active_bytes=400,
+                peak_bytes=450,
+                cache_bytes=700,
+                active_plus_cache_bytes=1_100,
+                source="fake",
+            ),
+            process_reader=lambda: ProcessMemoryStats(peak_rss_bytes=0, source="fake"),
+        )
+
+        self.assertEqual(telemetry.snapshot().high_water_bytes, 1_100)
+
+    def test_high_water_includes_process_physical_footprint(self):
+        telemetry = MemoryTelemetry(
+            mlx_reader=lambda: MlxMemoryStats(
+                active_bytes=0, peak_bytes=0, cache_bytes=0, source="fake"
+            ),
+            process_reader=lambda: ProcessMemoryStats(
+                peak_rss_bytes=100,
+                source="fake",
+                phys_footprint_bytes=2_000,
+                lifetime_max_phys_footprint_bytes=3_000,
+            ),
+        )
+
+        self.assertEqual(telemetry.snapshot().high_water_bytes, 3_000)
 
     def test_two_independent_instances_do_not_share_high_water_state(self):
         first = MemoryTelemetry(
@@ -136,9 +201,24 @@ class MemoryTelemetrySnapshotTests(unittest.TestCase):
             {"mlx", "process", "kv_pool", "high_water_bytes", "high_water_source"},
         )
         self.assertEqual(
-            set(payload["mlx"].keys()), {"active_bytes", "peak_bytes", "cache_bytes", "source"}
+            set(payload["mlx"].keys()),
+            {
+                "active_bytes",
+                "peak_bytes",
+                "cache_bytes",
+                "source",
+                "active_plus_cache_bytes",
+            },
         )
-        self.assertEqual(set(payload["process"].keys()), {"peak_rss_bytes", "source"})
+        self.assertEqual(
+            set(payload["process"].keys()),
+            {
+                "peak_rss_bytes",
+                "source",
+                "phys_footprint_bytes",
+                "lifetime_max_phys_footprint_bytes",
+            },
+        )
         self.assertEqual(set(payload["kv_pool"].keys()), {"entries", "allocated_bytes", "source"})
 
 

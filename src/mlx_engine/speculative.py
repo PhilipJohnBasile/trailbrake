@@ -76,6 +76,7 @@ import mlx.core as mx
 from .config import EngineConfig, ModelConfig
 from .engine import GenerationStats
 from .hardware import HardwareProfile
+from .telemetry import _mlx_memory_stats, _process_memory_stats
 
 DRAFT_MODEL_ENV_VAR = "TB_DRAFT_MODEL"
 NUM_DRAFT_TOKENS_ENV_VAR = "TB_NUM_DRAFT_TOKENS"
@@ -354,6 +355,8 @@ class SpeculativeEngine:
         first_at = first_at or finished
         decode_seconds = max(0.0, finished - first_at)
         measured_decode_tokens = max(0, count - 1)
+        mlx_memory = _mlx_memory_stats()
+        process_memory = _process_memory_stats()
         stats = GenerationStats(
             prompt_tokens=self._last_prompt_tokens,
             matched_prefix_tokens=0,
@@ -366,8 +369,15 @@ class SpeculativeEngine:
             decode_tokens_per_second=(
                 measured_decode_tokens / decode_seconds if decode_seconds > 0 else 0.0
             ),
-            peak_memory_bytes=mx.get_peak_memory(),
+            peak_memory_bytes=mlx_memory.peak_bytes or 0,
             draft_acceptance_rate=self._last_draft_acceptance_rate,
+            mlx_active_memory_bytes=mlx_memory.active_bytes,
+            mlx_cache_memory_bytes=mlx_memory.cache_bytes,
+            mlx_active_plus_cache_bytes=mlx_memory.active_plus_cache_bytes,
+            process_phys_footprint_bytes=process_memory.phys_footprint_bytes,
+            process_lifetime_max_phys_footprint_bytes=(
+                process_memory.lifetime_max_phys_footprint_bytes
+            ),
         )
         return "".join(parts), stats
 

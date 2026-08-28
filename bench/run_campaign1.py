@@ -835,10 +835,12 @@ def main(argv: list[str] | None = None) -> int:
             "A context cell whose prompt_tokens + max_tokens exceeds the checkpoint's own "
             "max_position_embeddings is SKIPped for every contender uniformly (checkpoint "
             "ceiling, not a runtime-specific limitation) -- see per-record skip_reason.",
-            "Native mlx active/peak memory is reported only where a contender's own HTTP "
-            "API exposes it (rapid-mlx: /metrics); OS RSS delta from server-ready baseline "
-            "is reported for all four uniformly. trailbrake and mlx-lm expose neither an "
-            "HTTP memory gauge in the tested versions; omlx's was not found either.",
+            "Native memory is reported only where a contender's own HTTP API exposes it "
+            "(rapid-mlx: /metrics; current trailbrake: /v1/telemetry/memory, whose peak "
+            "field is the high-water across MLX active+cache and macOS physical footprint). "
+            "OS RSS delta from server-ready baseline is reported for all contenders "
+            "uniformly. Older trailbrake receipts predate that endpoint and remain null; "
+            "mlx-lm/omlx absence is recorded rather than backfilled.",
         ]
         if args.division == "A"
         else [

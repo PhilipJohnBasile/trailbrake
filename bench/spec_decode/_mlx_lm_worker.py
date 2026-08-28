@@ -96,11 +96,19 @@ def _run_one(model, draft_model, prompt_array, *, max_tokens: int, num_draft_tok
     # generated_tokens/decode_seconds computed here).
     prompt_seconds = (first_wall - t_start) if first_wall is not None else 0.0
     decode_seconds = (last_wall - first_wall) if (first_wall is not None and len(tokens) > 1) else 0.0
+    active_memory = mx.get_active_memory()
+    cache_memory = mx.get_cache_memory()
     return {
         "generated_tokens": len(tokens),
         "prompt_seconds": prompt_seconds,
         "decode_seconds": decode_seconds,
+        # Legacy active-only high-water retained for receipt compatibility.
+        # It excludes buffers held by the Metal allocator pool, so active plus
+        # cache is the safety-relevant companion field.
         "peak_memory_gb": mx.get_peak_memory() / 1e9,
+        "active_memory_gb": active_memory / 1e9,
+        "cache_memory_gb": cache_memory / 1e9,
+        "active_plus_cache_memory_gb": (active_memory + cache_memory) / 1e9,
         "token_ids": tokens,
         "from_draft": from_draft_flags,
     }

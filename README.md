@@ -122,6 +122,12 @@ The server surface implements:
 - `POST /v1/completions`
 - `POST /v1/chat/completions`
 
+`GET /v1/telemetry/memory` reports MLX active, active-only peak, allocator
+cache, and active-plus-cache bytes alongside macOS current and lifetime
+physical footprint. Do not use `get_peak_memory()` or `peak_bytes` alone as an
+OOM signal. MLX retains freed Metal buffers in its allocator pool, which that
+counter does not include.
+
 Both completion endpoints support non-streaming JSON and HTTP/1.1 chunked SSE.
 Streaming responses can include a final exact usage event with
 `stream_options.include_usage`. Chat requests render the checkpoint's own
