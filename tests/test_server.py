@@ -340,14 +340,26 @@ class ServerTests(_HandlerHTTPTestCase):
             },
         )
         mlx_stats = memory["mlx"]
-        for key in ("active_bytes", "peak_bytes", "cache_bytes"):
+        for key in ("active_bytes", "peak_bytes", "cache_bytes", "active_plus_cache_bytes"):
             self.assertIsInstance(mlx_stats[key], int)
             self.assertGreaterEqual(mlx_stats[key], 0)
+        self.assertEqual(
+            mlx_stats["active_plus_cache_bytes"],
+            mlx_stats["active_bytes"] + mlx_stats["cache_bytes"],
+        )
         self.assertIn("get_active_memory", mlx_stats["source"])
         process_stats = memory["process"]
         self.assertIsInstance(process_stats["peak_rss_bytes"], int)
         self.assertGreater(process_stats["peak_rss_bytes"], 0)
-        self.assertEqual(process_stats["source"], "resource.getrusage(RUSAGE_SELF).ru_maxrss")
+        self.assertIsInstance(process_stats["phys_footprint_bytes"], int)
+        self.assertGreater(process_stats["phys_footprint_bytes"], 0)
+        self.assertIsInstance(process_stats["lifetime_max_phys_footprint_bytes"], int)
+        self.assertGreaterEqual(
+            process_stats["lifetime_max_phys_footprint_bytes"],
+            process_stats["phys_footprint_bytes"],
+        )
+        self.assertIn("resource.getrusage(RUSAGE_SELF).ru_maxrss", process_stats["source"])
+        self.assertIn("proc_pid_rusage", process_stats["source"])
         self.assertIsInstance(memory["high_water_bytes"], int)
         self.assertGreater(memory["high_water_bytes"], 0)
         self.assertIsInstance(memory["high_water_source"], str)

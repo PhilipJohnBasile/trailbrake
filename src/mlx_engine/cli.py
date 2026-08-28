@@ -67,6 +67,20 @@ def _engine_config(args, *, enable_prompt_cache: bool) -> EngineConfig:
     )
 
 
+def _memory_summary(rows: list[dict]) -> dict[str, int | None]:
+    def maximum(field: str) -> int | None:
+        readings = [row[field] for row in rows if isinstance(row.get(field), int)]
+        return max(readings) if readings else None
+
+    return {
+        "max_mlx_active_plus_cache_bytes": maximum("mlx_active_plus_cache_bytes"),
+        "max_process_phys_footprint_bytes": maximum("process_phys_footprint_bytes"),
+        "max_process_lifetime_max_phys_footprint_bytes": maximum(
+            "process_lifetime_max_phys_footprint_bytes"
+        ),
+    }
+
+
 def _add_kv_quant_arguments(parser: argparse.ArgumentParser) -> None:
     """Shared --kv-bits/--kv-group-size flags for the subcommands that build
     an engine (run/bench/serve). Opt-in only: omitting --kv-bits keeps the
@@ -174,7 +188,11 @@ def bench(args) -> int:
         "median_ttft_seconds": statistics.median(
             row["time_to_first_token_seconds"] for row in rows
         ),
+        # Legacy MLX active-only high-water, retained for comparability with
+        # earlier receipts. It is not an OOM-safety signal because it excludes
+        # the Metal allocator pool.
         "max_peak_memory_bytes": max(row["peak_memory_bytes"] for row in rows),
+        **_memory_summary(rows),
     }
     print(json.dumps({"summary": summary}, separators=(",", ":")))
     return 0

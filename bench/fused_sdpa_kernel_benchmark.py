@@ -318,6 +318,10 @@ def run_memory_benchmark(n_q_heads: int, n_kv_heads: int, head_dim: int) -> list
       construction, which meant the quantized arms' peak included both the
       bf16 source tensors AND their quantized copy alive simultaneously,
       washing out the expected bytes-reduction signal -- fixed here).
+
+      This is deliberately an active-allocation micro-metric, not a process
+      footprint or OOM-safety signal. `mx.get_peak_memory()` excludes the
+      retained Metal allocator pool.
     """
     print("\n=== PHASE 3: peak memory per arm per context (sequential) ===", flush=True)
     scale = head_dim ** -0.5
@@ -667,6 +671,10 @@ def main(*, quick: bool = False) -> dict:
             {"context_label": r.context_label, "context_len": r.context_len, "peak_bytes": r.peak_bytes}
             for r in memory_results
         ],
+        "memory_metric_scope": (
+            "cache_nbytes is exact KV storage; attention_call_peak_bytes is MLX active-only "
+            "call-local high-water after cache construction, not allocator/process footprint"
+        ),
         "kernel_level_pairwise_bootstrap": pairwise,
         "decode_loop_sim_pairwise_bootstrap": pairwise_decode,
         "honest_e2e_projection": projection,

@@ -21,6 +21,7 @@ from .memory import (
 )
 from .models import create_model
 from .sampling import sample, validate_sampling
+from .telemetry import _mlx_memory_stats, _process_memory_stats
 from .weights import load_mlx_weights
 
 
@@ -42,6 +43,15 @@ class GenerationStats:
     # server.py can read it uniformly off either engine's GenerationStats
     # without a type check.
     draft_acceptance_rate: float | None = None
+    # peak_memory_bytes is retained for API compatibility, but MLX defines it
+    # as the high-water mark of active allocations only. These additive fields
+    # carry the allocator-resident and macOS-footprint signals needed for safe
+    # unified-memory accounting.
+    mlx_active_memory_bytes: int | None = None
+    mlx_cache_memory_bytes: int | None = None
+    mlx_active_plus_cache_bytes: int | None = None
+    process_phys_footprint_bytes: int | None = None
+    process_lifetime_max_phys_footprint_bytes: int | None = None
 
     def to_dict(self):
         return asdict(self)
@@ -687,6 +697,8 @@ class InferenceEngine:
         first_at = first_at or finished
         decode_seconds = max(0.0, finished - first_at)
         measured_decode_tokens = max(0, count - 1)
+        mlx_memory = _mlx_memory_stats()
+        process_memory = _process_memory_stats()
         stats = GenerationStats(
             prompt_tokens=self._last_prompt_tokens,
             matched_prefix_tokens=self._last_matched_prefix_tokens,
@@ -699,7 +711,14 @@ class InferenceEngine:
             decode_tokens_per_second=(
                 measured_decode_tokens / decode_seconds if decode_seconds > 0 else 0.0
             ),
-            peak_memory_bytes=mx.get_peak_memory(),
+            peak_memory_bytes=mlx_memory.peak_bytes or 0,
+            mlx_active_memory_bytes=mlx_memory.active_bytes,
+            mlx_cache_memory_bytes=mlx_memory.cache_bytes,
+            mlx_active_plus_cache_bytes=mlx_memory.active_plus_cache_bytes,
+            process_phys_footprint_bytes=process_memory.phys_footprint_bytes,
+            process_lifetime_max_phys_footprint_bytes=(
+                process_memory.lifetime_max_phys_footprint_bytes
+            ),
         )
         return "".join(parts), stats
 

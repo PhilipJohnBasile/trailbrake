@@ -141,12 +141,20 @@ class TrailbrakeAdapter(ContenderAdapter):
             if isinstance(mlx_stats, dict):
                 active = mlx_stats.get("active_bytes")
                 peak = mlx_stats.get("peak_bytes")
+                high_water = payload.get("high_water_bytes")
                 source = mlx_stats.get("source")
                 if isinstance(active, int) and isinstance(peak, int) and isinstance(source, str):
                     base.native_active_bytes = active
-                    base.native_peak_bytes = peak
+                    # MLX peak is active-only and omits the retained Metal
+                    # buffer pool. New servers expose a monotonic high-water
+                    # across active+cache and macOS phys_footprint. Use it
+                    # when available, preserving peak as the fallback for
+                    # pre-hardening 0.2.2 telemetry.
+                    base.native_peak_bytes = high_water if isinstance(high_water, int) else peak
                     base.native_source = (
-                        f"trailbrake GET /v1/telemetry/memory (0.2.2 telemetry): {source}"
+                        "trailbrake GET /v1/telemetry/memory: "
+                        f"active={source}; peak="
+                        f"{'telemetry high_water_bytes' if isinstance(high_water, int) else source}"
                     )
                     return base
         base.native_source = None  # not exposed via HTTP on this server (pre-0.2.2, or unreachable)

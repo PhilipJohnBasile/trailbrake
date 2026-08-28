@@ -89,9 +89,12 @@ reusing the connection, requires exact usage, and rejects output-length drift.
 | Peak Metal memory | 368.0 MB | 370.0 MB | effectively tied |
 | Raw UTF-8 output hash | `88e20a…a746` | `88e20a…a746` | exact |
 
-Rapid's peak came from its `/metrics` gauge, which is rounded more coarsely
-tha trailbrake's `mx.get_peak_memory()` value. Treat the memory result as parity,
-not a meaningful win.
+Rapid's peak came from its `/metrics` gauge, while the trailbrake number came
+from `mx.get_peak_memory()`. A later allocator audit established that the
+latter is an active-allocation high-water only and excludes freed Metal
+buffers retained in MLX's allocator cache. The two historical values are
+therefore not comparable measures of process footprint. Treat this memory row
+as uncalibrated, not as evidence of parity or a win.
 
 ### trailbrake command
 

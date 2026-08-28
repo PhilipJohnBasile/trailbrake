@@ -1,5 +1,5 @@
-"""Native memory telemetry: MLX allocator counters, process RSS, and KV-pool
-byte accounting folded into one snapshot dict.
+"""Native memory telemetry: MLX allocator counters, macOS physical footprint,
+process RSS, and KV-pool byte accounting folded into one snapshot dict.
 
 This exists because Campaign 1 (bench/run_campaign1.py via
 bench/contenders/trailbrake.py) recorded trailbrake's memory as
@@ -25,8 +25,10 @@ top-level names are used here instead of `mx.metal.*`.
 
 from __future__ import annotations
 
+import os
 import resource
 import sys
+from ctypes import CDLL, POINTER, Structure, byref, c_int, c_uint8, c_uint64
 from dataclasses import asdict, dataclass
 from typing import Any, Callable, Iterable
 
@@ -37,12 +39,22 @@ class MlxMemoryStats:
     peak_bytes: int | None
     cache_bytes: int | None
     source: str | None
+    # mlx#3896 established that get_peak_memory() is a high-water mark of
+    # ACTIVE allocations only. Freed buffers retained by MLX's Metal pool
+    # remain resident and appear in get_cache_memory(), so active+cache is
+    # the allocator-residency number MLX itself uses for its limit check.
+    active_plus_cache_bytes: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class ProcessMemoryStats:
     peak_rss_bytes: int | None
     source: str
+    # macOS proc_pid_rusage counters. phys_footprint is the current ledger
+    # Activity Monitor/footprint use for dirty GPU-backed allocations; it is
+    # a materially better safety signal than RSS for unified-memory MLX work.
+    phys_footprint_bytes: int | None = None
+    lifetime_max_phys_footprint_bytes: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,14 +80,91 @@ def _mlx_memory_stats() -> MlxMemoryStats:
     try:
         import mlx.core as mx
 
+        active = mx.get_active_memory()
+        cache = mx.get_cache_memory()
         return MlxMemoryStats(
-            active_bytes=mx.get_active_memory(),
+            active_bytes=active,
             peak_bytes=mx.get_peak_memory(),
-            cache_bytes=mx.get_cache_memory(),
+            cache_bytes=cache,
             source="mlx.core.get_active_memory/get_peak_memory/get_cache_memory",
+            active_plus_cache_bytes=active + cache,
         )
     except ImportError:
-        return MlxMemoryStats(active_bytes=None, peak_bytes=None, cache_bytes=None, source=None)
+        return MlxMemoryStats(
+            active_bytes=None,
+            peak_bytes=None,
+            cache_bytes=None,
+            source=None,
+            active_plus_cache_bytes=None,
+        )
+
+
+_RUSAGE_INFO_V4 = 4
+
+
+class _RUsageInfoV4(Structure):
+    """Darwin's rusage_info_v4 layout from <libproc.h>.
+
+    Keep the full field order even though only the two footprint fields are
+    consumed: proc_pid_rusage writes the whole C struct.
+    """
+
+    _fields_ = [("ri_uuid", c_uint8 * 16)] + [
+        (name, c_uint64)
+        for name in (
+            "ri_user_time",
+            "ri_system_time",
+            "ri_pkg_idle_wkups",
+            "ri_interrupt_wkups",
+            "ri_pageins",
+            "ri_wired_size",
+            "ri_resident_size",
+            "ri_phys_footprint",
+            "ri_proc_start_abstime",
+            "ri_proc_exit_abstime",
+            "ri_child_user_time",
+            "ri_child_system_time",
+            "ri_child_pkg_idle_wkups",
+            "ri_child_interrupt_wkups",
+            "ri_child_pageins",
+            "ri_child_elapsed_abstime",
+            "ri_diskio_bytesread",
+            "ri_diskio_byteswritten",
+            "ri_cpu_time_qos_default",
+            "ri_cpu_time_qos_maintenance",
+            "ri_cpu_time_qos_background",
+            "ri_cpu_time_qos_utility",
+            "ri_cpu_time_qos_legacy",
+            "ri_cpu_time_qos_user_initiated",
+            "ri_cpu_time_qos_user_interactive",
+            "ri_billed_system_time",
+            "ri_serviced_system_time",
+            "ri_logical_writes",
+            "ri_lifetime_max_phys_footprint",
+            "ri_instructions",
+            "ri_cycles",
+            "ri_billed_energy",
+            "ri_serviced_energy",
+            "ri_interval_max_phys_footprint",
+            "ri_runnable_time",
+        )
+    ]
+
+
+def _darwin_footprint_stats() -> tuple[int | None, int | None]:
+    if sys.platform != "darwin":
+        return None, None
+    try:
+        libc = CDLL("/usr/lib/libSystem.dylib")
+        proc_pid_rusage = libc.proc_pid_rusage
+        proc_pid_rusage.argtypes = [c_int, c_int, POINTER(_RUsageInfoV4)]
+        proc_pid_rusage.restype = c_int
+        info = _RUsageInfoV4()
+        if proc_pid_rusage(os.getpid(), _RUSAGE_INFO_V4, byref(info)) != 0:
+            return None, None
+        return int(info.ri_phys_footprint), int(info.ri_lifetime_max_phys_footprint)
+    except (AttributeError, OSError, ValueError):
+        return None, None
 
 
 def _process_memory_stats() -> ProcessMemoryStats:
@@ -86,18 +175,31 @@ def _process_memory_stats() -> ProcessMemoryStats:
     # mislabeled as a live reading. The bench harness's separate `ps -o rss=`
     # poll (bench/util.py's read_rss_bytes) already covers current RSS from
     # outside the process, so this is additive, not a replacement.
-    source = "resource.getrusage(RUSAGE_SELF).ru_maxrss"
+    source = (
+        "resource.getrusage(RUSAGE_SELF).ru_maxrss + proc_pid_rusage(RUSAGE_INFO_V4).phys_footprint"
+    )
+    footprint, lifetime_footprint = _darwin_footprint_stats()
     try:
         peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     except (OSError, ValueError):
-        return ProcessMemoryStats(peak_rss_bytes=None, source=source)
+        return ProcessMemoryStats(
+            peak_rss_bytes=None,
+            source=source,
+            phys_footprint_bytes=footprint,
+            lifetime_max_phys_footprint_bytes=lifetime_footprint,
+        )
     # macOS (this engine's only supported platform -- hardware.py requires
     # Darwin) reports ru_maxrss in bytes. Linux reports KiB; scaled here only
     # so this module does not silently misreport by 1024x if it is ever
     # imported under a non-macOS test runner.
     if sys.platform != "darwin":
         peak_rss *= 1024
-    return ProcessMemoryStats(peak_rss_bytes=peak_rss, source=source)
+    return ProcessMemoryStats(
+        peak_rss_bytes=peak_rss,
+        source=source,
+        phys_footprint_bytes=footprint,
+        lifetime_max_phys_footprint_bytes=lifetime_footprint,
+    )
 
 
 def _kv_pool_stats(cache_entries: Iterable[Any] | None) -> KvPoolStats:
@@ -168,7 +270,24 @@ class MemoryTelemetry:
         mlx_stats = self._mlx_reader()
         process_stats = self._process_reader()
         pool_stats = _kv_pool_stats(cache_entries)
-        candidates = (mlx_stats.active_bytes, mlx_stats.peak_bytes, process_stats.peak_rss_bytes)
+        active_plus_cache = mlx_stats.active_plus_cache_bytes
+        if (
+            active_plus_cache is None
+            and isinstance(mlx_stats.active_bytes, int)
+            and isinstance(mlx_stats.cache_bytes, int)
+        ):
+            # Constructor-injected tests and older adapters may not populate
+            # the additive field yet. Derive it rather than silently dropping
+            # the safest MLX-side counter.
+            active_plus_cache = mlx_stats.active_bytes + mlx_stats.cache_bytes
+        candidates = (
+            mlx_stats.active_bytes,
+            mlx_stats.peak_bytes,
+            active_plus_cache,
+            process_stats.peak_rss_bytes,
+            process_stats.phys_footprint_bytes,
+            process_stats.lifetime_max_phys_footprint_bytes,
+        )
         observed = [value for value in candidates if isinstance(value, int)]
         if observed:
             self._high_water_bytes = max(self._high_water_bytes, *observed)
@@ -179,7 +298,8 @@ class MemoryTelemetry:
             high_water_bytes=self._high_water_bytes,
             high_water_source=(
                 "monotonic max, across every snapshot this process instance has taken, of mlx "
-                "active/peak bytes and process peak RSS -- deliberately independent of "
+                "active/peak/active+cache bytes, process peak RSS, and macOS current/lifetime "
+                "physical footprint. This remains deliberately independent of "
                 "mx.reset_peak_memory() (InferenceEngine.generate_with_stats calls it before "
                 "every request for its own per-request GenerationStats.peak_memory_bytes, which "
                 "would otherwise make a bare read of mx.get_peak_memory() alone understate the "
